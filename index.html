@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Balanza de Ecuaciones</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&family=Poppins:wght@700&display=swap');
+
+        :root {
+            --primary-color: #f4f4f9;
+            --secondary-color: #ffffff;
+            --accent-color: #3498db; /* Blue */
+            --highlight-color: #2c3e50; /* Dark Blue */
+            --text-color: #333;
+            --success-color: #2ecc71;
+            --error-color: #e74c3c;
+        }
+
+        body {
+            background-color: var(--primary-color);
+            color: var(--text-color);
+            font-family: 'Roboto Mono', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .game-container {
+            background-color: var(--secondary-color);
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 2rem;
+            width: 100%;
+            max-width: 700px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        h1 {
+            font-family: 'Poppins', sans-serif;
+            color: var(--accent-color);
+            font-size: 2.8rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        #info-display {
+            display: flex;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--highlight-color);
+            margin-bottom: 1.5rem;
+            padding: 0.5rem 1rem;
+            border: 1px solid #e0e0e0;
+            background-color: var(--primary-color);
+            border-radius: 4px;
+        }
+        
+        #mision-nombre {
+            color: var(--highlight-color);
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+            font-weight: 700;
+            height: 30px;
+        }
+
+        #problema {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 1.5rem 0;
+            color: var(--highlight-color);
+        }
+        
+        .input-group {
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            font-size: 2rem;
+            color: var(--highlight-color);
+        }
+
+        input[type="text"] {
+            background-color: var(--primary-color);
+            border: 2px solid var(--accent-color);
+            color: var(--text-color);
+            font-family: 'Roboto Mono', monospace;
+            font-size: 1.8rem;
+            text-align: center;
+            border-radius: 4px;
+            width: 100px;
+            padding: 8px;
+            transition: all 0.2s ease-in-out;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            box-shadow: 0 0 8px var(--accent-color);
+        }
+
+        button {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 12px 24px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin: 0.5rem;
+        }
+
+        button:hover:not(:disabled) {
+            transform: scale(1.05);
+            background-color: #2980b9;
+        }
+
+        #siguiente-btn {
+            display: none;
+            background-color: var(--success-color);
+        }
+        #reiniciar-btn { display: none; }
+        
+        #feedback {
+            margin-top: 1.5rem;
+            font-size: 1.1rem;
+            height: 30px;
+            font-weight: bold;
+        }
+
+        .feedback-correct { color: var(--success-color); }
+        .feedback-incorrect { color: var(--error-color); }
+        
+        .progress-bar-container {
+            width: 100%;
+            background-color: #e0e0e0;
+            border-radius: 5px;
+            margin-bottom: 1.5rem;
+        }
+
+        #progress-bar {
+            width: 0%;
+            height: 20px;
+            background-color: var(--accent-color);
+            border-radius: 5px;
+            transition: width 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>Balanza de Ecuaciones</h1>
+
+        <div id="info-display">
+            <span id="score">Calificación: 0 / 10</span>
+        </div>
+        
+        <div class="progress-bar-container">
+            <div id="progress-bar"></div>
+        </div>
+        
+        <h3 id="mision-nombre"></h3>
+        <div id="problema"></div>
+        
+        <div id="input-area" class="input-group">
+            x = <input type="text" id="respuesta" placeholder="?">
+        </div>
+        
+        <div class="controls">
+            <button id="verificar-btn">Balancear</button>
+            <button id="siguiente-btn">Siguiente Ecuación</button>
+            <button id="reiniciar-btn">Nueva Simulación</button>
+        </div>
+        <div id="feedback"></div>
+    </div>
+
+    <script>
+        const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+        const misiones = [
+            {
+                nombre: "Nivel 1: Suma y Resta",
+                generator: () => {
+                    const x = randInt(2, 15);
+                    const a = randInt(1, 10);
+                    const b = x + a;
+                    const sign = Math.random() < 0.5 ? '+' : '-';
+                    let problema, resultado;
+                    if (sign === '+') {
+                        problema = `x + ${a} = ${b}`;
+                        resultado = b - a;
+                    } else {
+                        problema = `x - ${a} = ${b}`;
+                        resultado = b + a;
+                    }
+                    return { problema, resultado };
+                }
+            },
+            {
+                nombre: "Nivel 2: Multiplicación",
+                generator: () => {
+                    const x = randInt(2, 12) * (Math.random() < 0.5 ? 1 : -1);
+                    const a = randInt(2, 7);
+                    const b = a * x;
+                    return {
+                        problema: `${a}x = ${b}`,
+                        resultado: x
+                    };
+                }
+            },
+            {
+                nombre: "Nivel 3: Dos Pasos",
+                generator: () => {
+                    const x = randInt(2, 10);
+                    const a = randInt(2, 5);
+                    const b = randInt(1, 10);
+                    const c = a * x + b;
+                    return {
+                        problema: `${a}x + ${b} = ${c}`,
+                        resultado: x
+                    };
+                }
+            },
+            {
+                nombre: "Nivel 4: Variables en Ambos Lados",
+                generator: () => {
+                    const x = randInt(2, 10);
+                    let a = randInt(2, 10);
+                    let c = randInt(2, 10);
+                    while (a === c) { c = randInt(2, 10); } // Evitar 0x
+                    
+                    const b = randInt(1, 20);
+                    const d = (a * x + b) - (c * x);
+                    return {
+                        problema: `${a}x + ${b} = ${c}x + ${d}`,
+                        resultado: x
+                    };
+                }
+            },
+            {
+                nombre: "Nivel 5: Problema de Aplicación",
+                generator: () => {
+                    const x = randInt(5, 15);
+                    const a = randInt(2, 4);
+                    const b = randInt(5, 20);
+                    const c = a * x + b;
+                    return {
+                        problema: `El ${a === 2 ? 'doble' : (a === 3 ? 'triple' : `${a} veces`)} de un número más ${b} es ${c}. ¿Cuál es el número?`,
+                        resultado: x
+                    };
+                }
+            }
+        ];
+
+        let misionActual = 0;
+        let misionData = {};
+        let puntuacion = 0;
+        
+        const misionNombreDisplay = document.getElementById('mision-nombre');
+        const problemaDiv = document.getElementById('problema');
+        const inputArea = document.getElementById('input-area');
+        const respuestaInput = document.getElementById('respuesta');
+        const feedbackDiv = document.getElementById('feedback');
+        const verificarBtn = document.getElementById('verificar-btn');
+        const siguienteBtn = document.getElementById('siguiente-btn');
+        const reiniciarBtn = document.getElementById('reiniciar-btn');
+        const progressBar = document.getElementById('progress-bar');
+        const scoreDisplay = document.getElementById('score');
+
+        function updateInfoDisplay() {
+            scoreDisplay.textContent = `Calificación: ${puntuacion} / 10`;
+        }
+
+        function updateProgressBar() {
+            const progress = (misionActual / misiones.length) * 100;
+            progressBar.style.width = `${progress}%`;
+        }
+
+        function cargarMision(index) {
+            const mision = misiones[index];
+            misionData = mision.generator();
+            
+            misionNombreDisplay.textContent = mision.nombre;
+            problemaDiv.innerHTML = misionData.problema;
+            
+            respuestaInput.value = '';
+            respuestaInput.disabled = false;
+            
+            feedbackDiv.textContent = 'Encuentra el valor de x para balancear la ecuación.';
+            feedbackDiv.className = '';
+            
+            verificarBtn.style.display = 'inline-block';
+            verificarBtn.disabled = false;
+            siguienteBtn.style.display = 'none';
+            reiniciarBtn.style.display = 'none';
+
+            updateProgressBar();
+            updateInfoDisplay();
+        }
+        
+        function verificarRespuesta() {
+            const esCorrecto = respuestaInput.value.trim() == misionData.resultado;
+            
+            if (esCorrecto) {
+                puntuacion += 2;
+                feedbackDiv.textContent = '¡Ecuación balanceada! Valor de x correcto.';
+                feedbackDiv.className = 'feedback-correct';
+            } else {
+                feedbackDiv.textContent = '¡Desequilibrio! Revisa tu despeje.';
+                feedbackDiv.className = 'feedback-incorrect';
+            }
+            
+            verificarBtn.disabled = true;
+            respuestaInput.disabled = true;
+            
+            if (misionActual < misiones.length - 1) {
+                siguienteBtn.style.display = 'inline-block';
+            } else {
+                setTimeout(() => {
+                    misionNombreDisplay.textContent = "¡Simulación Completada!";
+                    problemaDiv.innerHTML = `Calificación Final: ${puntuacion} / 10. ¡Eres un maestro/a del equilibrio!`;
+                    inputArea.style.display = 'none';
+                    verificarBtn.style.display = 'none';
+                    reiniciarBtn.style.display = 'inline-block';
+                    misionActual++;
+                    updateProgressBar();
+                }, 1500);
+            }
+            updateInfoDisplay();
+        }
+        
+        verificarBtn.addEventListener('click', verificarRespuesta);
+
+        respuestaInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                verificarRespuesta();
+            }
+        });
+
+        siguienteBtn.addEventListener('click', () => {
+            misionActual++;
+            if (misionActual < misiones.length) {
+                cargarMision(misionActual);
+            }
+        });
+
+        reiniciarBtn.addEventListener('click', () => {
+            misionActual = 0;
+            puntuacion = 0;
+            inputArea.style.display = 'flex';
+            cargarMision(misionActual);
+        });
+
+        window.onload = () => {
+            cargarMision(misionActual);
+        };
+    </script>
+</body>
+</html>
